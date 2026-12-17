@@ -2,6 +2,7 @@ package com.google.android.youtube.pro.webview;
 
 import android.content.Intent;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -24,6 +25,8 @@ public class YTProWebViewClient extends WebViewClient {
 	
 	private final MainActivity activity;
 	private final YTProWebView web;
+	private int scriptRetries;
+	private String currentPageUrl;
 	
 	public YTProWebViewClient(MainActivity activity, YTProWebView web) {
 		this.activity = activity;
@@ -51,6 +54,8 @@ public class YTProWebViewClient extends WebViewClient {
 				URL newUrl = new URL(url);
 				HttpsURLConnection connection = (HttpsURLConnection) newUrl.openConnection();
 				connection.setRequestMethod(request.getMethod());
+				connection.setConnectTimeout(10000);
+				connection.setReadTimeout(15000);
 				
 				for (Map.Entry<String, String> header : request.getRequestHeaders().entrySet()) {
 					if (!header.getKey().equalsIgnoreCase("Accept-Encoding")) {
@@ -183,20 +188,63 @@ public class YTProWebViewClient extends WebViewClient {
 	}
 	
 	@Override
+	public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+		if (request.isForMainFrame()) {
+			activity.failedUrl = request.getUrl().toString();
+			activity.offline = true;
+			view.loadDataWithBaseURL(
+					"https://m.youtube.com/",
+					"<!doctype html><html><body style='font-family:sans-serif;background:#111;color:#fff;text-align:center;padding:3em'>You're offline, reconnecting...</body></html>",
+					"text/html",
+					"UTF-8",
+					null
+			);
+		}
+		super.onReceivedError(view, request, error);
+	}
+
+	@Override
 	public void onPageFinished(WebView view, String url) {
-		web.evaluateJavascript("if (window.trustedTypes && window.trustedTypes.createPolicy && !window.trustedTypes.defaultPolicy) {window.trustedTypes.createPolicy('default', {createHTML: (string) => string,createScriptURL: string => string, createScript: string => string, });}", null);
-		web.evaluateJavascript("(function () { var script = document.createElement('script'); script.src='https://youtube.com/ytpro_cdn/npm/ytpro@latest'; document.body.appendChild(script);  })();", null);
-		web.evaluateJavascript("(function () { var script = document.createElement('script'); script.src='https://youtube.com/ytpro_cdn/npm/ytpro@latest/bgplay.js'; document.body.appendChild(script);  })();", null);
-		web.evaluateJavascript("(function () { var script = document.createElement('script');script.type='module';script.src='https://youtube.com/ytpro_cdn/npm/ytpro@latest/innertube.js'; document.body.appendChild(script);  })();", null);
+		if (!url.equals(currentPageUrl)) {
+			currentPageUrl = url;
+			scriptRetries = 0;
+		}
+		if (!activity.offline) {
+			injectScripts();
+			checkScriptLoaded(url);
+		}
 		
 		
 		
 		
-		if (!url.contains("youtube.com/watch") && !url.contains("youtube.com/shorts") && activity.isPlaying) {
+		if (!activity.offline && !url.contains("youtube.com/watch") && !url.contains("youtube.com/shorts") && activity.isPlaying) {
 			activity.isPlaying = false;
 			activity.mediaSession = false;
 			activity.stopService(new Intent(activity.getApplicationContext(), ForegroundService.class));
 		}
 		super.onPageFinished(view, url);
+	}
+
+	private void injectScripts() {
+		web.evaluateJavascript("if (window.trustedTypes && window.trustedTypes.createPolicy && !window.trustedTypes.defaultPolicy) {window.trustedTypes.createPolicy('default', {createHTML: (string) => string,createScriptURL: string => string, createScript: string => string, });}", null);
+		web.evaluateJavascript("(function () { var script = document.createElement('script'); script.src='https://youtube.com/ytpro_cdn/npm/ytpro@latest'; document.body.appendChild(script);  })();", null);
+		web.evaluateJavascript("(function () { var script = document.createElement('script'); script.src='https://youtube.com/ytpro_cdn/npm/ytpro@latest/bgplay.js'; document.body.appendChild(script);  })();", null);
+		web.evaluateJavascript("(function () { var script = document.createElement('script');script.type='module';script.src='https://youtube.com/ytpro_cdn/npm/ytpro@latest/innertube.js'; document.body.appendChild(script);  })();", null);
+	}
+
+	private void checkScriptLoaded(String url) {
+		web.evaluateJavascript("typeof YTProVer", result -> {
+			if ("\"undefined\"".equals(result) && scriptRetries < 3 && url.equals(web.getUrl())) {
+				scriptRetries++;
+				web.postDelayed(() -> {
+					if (!activity.offline && url.equals(web.getUrl())) {
+						injectScripts();
+						checkScriptLoaded(url);
+					}
+				}, 3000);
+			} else if (!"\"undefined\"".equals(result)) {
+				scriptRetries = 0;
+			}
+		});
 	}
 }
