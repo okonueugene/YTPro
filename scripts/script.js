@@ -464,14 +464,16 @@ checkSponsors(window.location.href);
 
 
 if((window.location.pathname.indexOf("watch") > -1) || (window.location.pathname.indexOf("shorts") > -1)){
+var unVAttempts=0;
 var unV=setInterval(() => {
 
 
 /*Unmute The Video*/ 
 
-document.getElementsByClassName('video-stream')[0].muted=false;
+var video=document.getElementsByClassName('video-stream')[0];
+if(video) video.muted=false;
 
-if(!document.getElementsByClassName('video-stream')[0].muted){
+if((video && !video.muted) || ++unVAttempts >= 50){
 clearInterval(unV);
 
 }
@@ -1608,7 +1610,8 @@ if(!document.getElementById("diskl")){
 insertAfter(document.getElementsByClassName("slim-video-information-like-count")[0],diskl);
 
 }else{
-document.getElementById("diskl").innerHTML=dislikesHtml;
+const d=document.getElementById("diskl");
+if(d.innerHTML!==dislikesHtml) d.innerHTML=dislikesHtml;
 }
 
 }catch(e){}
@@ -1996,7 +1999,8 @@ ys.appendChild(ysDown);
 if(!document.getElementById("ytShortsDislikes")){
 try{document.querySelectorAll('like-button-view-model')[0].children[0].children[0].children[0].insertAdjacentHTML("beforeend",`<span style="height:3px;width:3px;border-radius:50%;box-shadow:0px 0px 3px black;margin:3px;background:white">&nbsp;</span><span id="ytShortsDislikes" style="font-weight:bold;text-shadow:0px 0px 3px black;">${dislikes}</span>`);}catch{}
 }else{
-document.getElementById("ytShortsDislikes").innerHTML=dislikes;
+const d=document.getElementById("ytShortsDislikes");
+if(d.innerHTML!==dislikes) d.innerHTML=dislikes;
 }
 
 
@@ -2014,7 +2018,7 @@ ytoldV=window.location.pathname;
 }
 
 
-setInterval(pkc,0);
+setInterval(pkc,750);
 
 
 
@@ -2473,6 +2477,13 @@ return origSend.apply(this, arguments);
 function adsBlock(){
 
 
+if(!document.getElementById("ytpro-hide")){
+var hideStyle=document.createElement("style");
+hideStyle.id="ytpro-hide";
+hideStyle.textContent='a[href^="intent://"],ad-slot-renderer,ytm-promoted-sparkles-web-renderer{display:none!important}';
+document.head.appendChild(hideStyle);
+}
+
 try{
 document.getElementsByClassName('video-stream')[0].removeAttribute('disablepictureinpicture');
 }catch{}
@@ -2500,14 +2511,6 @@ try{
 document.getElementsByTagName("ytm-companion-ad-renderer")[0].remove();
 }catch{}
 
-/*Remove Open App*/
-try{
-document.querySelectorAll('a').forEach(a => {
-if (a.href.indexOf("intent://") > -1) {
-a.style.display = 'none';
-}
-});
-}catch{}
 /*Remove Promotion Element*/
 try{document.getElementsByTagName("ytm-paid-content-overlay-renderer")[0].style.display="none";}catch{}
 
@@ -2643,8 +2646,13 @@ el.appendChild(elm);
 
 const targetNode = document.body;
 const config = { childList: true, subtree: true };
+let queued = false;
 
 const observer = new MutationObserver(() => {
+if(queued) return;
+queued = true;
+setTimeout(() => {
+queued = false;
 
 
 //speed
@@ -2672,6 +2680,7 @@ Android.fullScreen(false);
 }}
 catch{}
 
+},250);
 
 });
 
