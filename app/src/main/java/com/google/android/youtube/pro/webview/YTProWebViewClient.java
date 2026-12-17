@@ -235,6 +235,12 @@ public class YTProWebViewClient extends WebViewClient {
 		}
 		if (!activity.offline) {
 			injectScripts();
+			web.evaluateJavascript("(function(){if(window.__ytproUnmute)return;window.__ytproUnmute=1;"
+					+ "document.addEventListener('loadstart',function(e){if(e.target&&e.target.tagName==='VIDEO')e.target.__yu=0;},true);"
+					+ "document.addEventListener('playing',function(e){var v=e.target;"
+					+ "if(v&&v.tagName==='VIDEO'&&!v.__yu){v.__yu=1;if(v.muted)v.muted=false;}},true);"
+					+ "document.querySelectorAll('video').forEach(function(v){"
+					+ "if(!v.paused&&v.muted&&!v.__yu){v.__yu=1;v.muted=false;}});})()", null);
 			checkScriptLoaded(url);
 		}
 		

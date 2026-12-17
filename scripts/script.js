@@ -467,13 +467,18 @@ if((window.location.pathname.indexOf("watch") > -1) || (window.location.pathname
 var unVAttempts=0;
 var unV=setInterval(() => {
 
+if(++unVAttempts > 2000){
+clearInterval(unV);
+return;
+}
 
 /*Unmute The Video*/ 
 
 var video=document.getElementsByClassName('video-stream')[0];
-if(video) video.muted=false;
+if(!video) return;
+video.muted=false;
 
-if((video && !video.muted) || ++unVAttempts >= 50){
+if(!video.muted){
 clearInterval(unV);
 
 }
