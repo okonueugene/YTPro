@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-theme="__THEME__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Offline</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --block: #272727;
+    --shine: rgba(255, 255, 255, 0.09);
+    --text: #f1f1f1;
+    --muted: #aaaaaa;
+    --btn: #3ea6ff;
+  }
+  /* The app replaces __THEME__ with "dark" or "light" from the phone's night mode.
+     Anything else (for example opening this file in a browser) stays dark. */
+  html[data-theme="light"] {
+    --bg: #ffffff;
+    --block: #e8e8e8;
+    --shine: rgba(255, 255, 255, 0.65);
+    --text: #0f0f0f;
+    --muted: #606060;
+    --btn: #065fd4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.4 Roboto, "Segoe UI", Arial, sans-serif;
+    overflow: hidden;
+    height: 100%;
+  }
+  body { padding-top: env(safe-area-inset-top, 0px); }
+
+  /* Shimmer: grey block with a light band that sweeps left to right. */
+  .sk { position: relative; overflow: hidden; background: var(--block); }
+  .sk::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, var(--shine), transparent);
+    animation: sweep 1.3s ease-in-out infinite;
+  }
+  @keyframes sweep { to { transform: translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+
+  /* Top bar */
+  .bar { display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 12px; }
+  .logo { width: 92px; height: 20px; border-radius: 4px; }
+  .grow { flex: 1; }
+  .icon { width: 26px; height: 26px; border-radius: 50%; }
+
+  /* Status strip: real text, not shimmered */
+  .status {
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 12px 12px; padding: 10px 12px;
+    border-radius: 12px; background: var(--block);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff4e45; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+  .msg { flex: 1; }
+  .msg b { display: block; font-weight: 500; }
+  .msg span { color: var(--muted); font-size: 12px; }
+  button {
+    background: none; border: 0; color: var(--btn);
+    font: 500 14px/1 Roboto, "Segoe UI", Arial, sans-serif;
+    padding: 8px 4px; cursor: pointer;
+  }
+
+  /* Chips row */
+  .chips { display: flex; gap: 8px; padding: 0 12px 14px; overflow: hidden; }
+  .chip { flex: none; height: 32px; border-radius: 8px; }
+
+  /* Video cards */
+  .card { margin-bottom: 18px; }
+  .thumb { width: calc(100% - 24px); margin: 0 12px; aspect-ratio: 16 / 9; border-radius: 12px; }
+  .meta { display: flex; gap: 12px; padding: 12px 12px 0; }
+  .avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; }
+  .lines { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
+  .line { height: 12px; border-radius: 4px; }
+  .l1 { width: 92%; }
+  .l2 { width: 58%; }
+</style>
+</head>
+<body>
+  <div class="bar" aria-hidden="true">
+    <div class="logo sk"></div>
+    <div class="grow"></div>
+    <div class="icon sk"></div>
+    <div class="icon sk"></div>
+    <div class="icon sk"></div>
+  </div>
+
+  <div class="status" role="status" aria-live="polite">
+    <div class="dot"></div>
+    <div class="msg"><b>No connection</b><span id="sub">Reconnecting...</span></div>
+    <button id="retry" type="button">Retry</button>
+  </div>
+
+  <div class="chips" aria-hidden="true">
+    <div class="chip sk" style="width:64px"></div>
+    <div class="chip sk" style="width:88px"></div>
+    <div class="chip sk" style="width:76px"></div>
+    <div class="chip sk" style="width:96px"></div>
+    <div class="chip sk" style="width:70px"></div>
+  </div>
+
+  <div class="card" aria-hidden="true">
+    <div class="thumb sk"></div>
+    <div class="meta"><div class="avatar sk"></div><div class="lines"><div class="line l1 sk"></div><div class="line l2 sk"></div></div></div>
+  </div>
+  <div class="card" aria-hidden="true">
+    <div class="thumb sk"></div>
+    <div class="meta"><div class="avatar sk"></div><div class="lines"><div class="line l1 sk"></div><div class="line l2 sk"></div></div></div>
+  </div>
+  <div class="card" aria-hidden="true">
+    <div class="thumb sk"></div>
+    <div class="meta"><div class="avatar sk"></div><div class="lines"><div class="line l1 sk"></div><div class="line l2 sk"></div></div></div>
+  </div>
+
+<script>
+  // __URL__ is replaced by the app with the page that failed to load (as a quoted JS string).
+  var u = __URL__, t = 2000, timer, sub = document.getElementById('sub');
+
+  function probe() {
+    clearTimeout(timer);
+    sub.textContent = 'Reconnecting...';
+    fetch(u, { method: 'HEAD', cache: 'no-store' })
+      .then(function () { location.replace(u); })
+      .catch(function () {
+        sub.textContent = 'Still offline. Trying again in ' + Math.round(t / 1000) + 's';
+        timer = setTimeout(probe, t);
+        t = Math.min(t * 2, 15000);
+      });
+  }
+
+  document.getElementById('retry').onclick = function () { t = 2000; probe(); };
+  addEventListener('online', function () { t = 2000; probe(); });
+  probe();
+</script>
+</body>
+</html>

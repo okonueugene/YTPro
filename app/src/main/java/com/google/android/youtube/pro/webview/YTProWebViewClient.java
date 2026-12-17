@@ -99,7 +99,7 @@ public class YTProWebViewClient extends WebViewClient {
 					activity.offline = true;
 					return new WebResourceResponse("text/html", "utf-8", 200, "OK",
 							java.util.Collections.singletonMap("Cache-Control", "no-store"),
-							new ByteArrayInputStream(offlineHtml(url).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+							new ByteArrayInputStream(offlineHtml(view.getContext(), url).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 				}
 				return super.shouldInterceptRequest(view, request);
 			} catch (Exception e) {
@@ -203,13 +203,13 @@ public class YTProWebViewClient extends WebViewClient {
 			activity.failedUrl = request.getUrl().toString();
 			activity.offline = true;
 			view.stopLoading();
-			view.loadDataWithBaseURL(activity.failedUrl, YTProWebViewClient.offlineHtml(activity.failedUrl),
+			view.loadDataWithBaseURL(activity.failedUrl, YTProWebViewClient.offlineHtml(view.getContext(), activity.failedUrl),
 					"text/html", "utf-8", activity.failedUrl);
 		}
 		super.onReceivedError(view, request, error);
 	}
 
-	static String offlineHtml(String url) {
+	private static String fallbackOfflineHtml(String url) {
 		String safeUrl = org.json.JSONObject.quote(url).replace("</", "<\\/");
 		return "<!doctype html><html><head><meta charset=utf-8>"
 				+ "<meta name=viewport content='width=device-width,initial-scale=1'><title>Offline</title>"
@@ -225,6 +225,26 @@ public class YTProWebViewClient extends WebViewClient {
 				+ ".catch(function(){k=setTimeout(p,t);t=Math.min(t*2,15000)})}"
 				+ "document.getElementById('b').onclick=function(){t=2000;p()};"
 				+ "addEventListener('online',function(){t=2000;p()});p();</script></body></html>";
+	}
+
+	static String offlineHtml(android.content.Context ctx, String url) {
+		try {
+			int night = ctx.getResources().getConfiguration().uiMode
+					& android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+			String theme = (night == android.content.res.Configuration.UI_MODE_NIGHT_NO) ? "light" : "dark";
+			java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+			try (java.io.InputStream in = ctx.getAssets().open("offline.html")) {
+				byte[] buf = new byte[4096];
+				int n;
+				while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+			}
+			String html = out.toString("UTF-8");
+			String safeUrl = org.json.JSONObject.quote(url).replace("</", "<\\/");
+			// theme first, URL last, so text inside the URL can never be replaced
+			return html.replace("__THEME__", theme).replace("__URL__", safeUrl);
+		} catch (Exception e) {
+			return fallbackOfflineHtml(url);
+		}
 	}
 
 	@Override
