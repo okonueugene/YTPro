@@ -92,6 +92,16 @@ public class YTProWebViewClient extends WebViewClient {
 				InputStream modifiedHtmlStream = new ByteArrayInputStream(html.toString().getBytes("UTF-8"));
 				return new WebResourceResponse("text/html", "utf-8", connection.getResponseCode(), "OK", safeHeaders, modifiedHtmlStream);
 				
+			} catch (java.net.UnknownHostException | java.net.ConnectException
+					| java.net.SocketTimeoutException | java.net.NoRouteToHostException e) {
+				if ("GET".equals(request.getMethod())) {
+					activity.failedUrl = url;
+					activity.offline = true;
+					return new WebResourceResponse("text/html", "utf-8", 200, "OK",
+							java.util.Collections.singletonMap("Cache-Control", "no-store"),
+							new ByteArrayInputStream(offlineHtml(url).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+				}
+				return super.shouldInterceptRequest(view, request);
 			} catch (Exception e) {
 				return super.shouldInterceptRequest(view, request);
 			}
@@ -192,15 +202,29 @@ public class YTProWebViewClient extends WebViewClient {
 		if (request.isForMainFrame()) {
 			activity.failedUrl = request.getUrl().toString();
 			activity.offline = true;
-			view.loadDataWithBaseURL(
-					"https://m.youtube.com/",
-					"<!doctype html><html><body style='font-family:sans-serif;background:#111;color:#fff;text-align:center;padding:3em'>You're offline, reconnecting...</body></html>",
-					"text/html",
-					"UTF-8",
-					null
-			);
+			view.stopLoading();
+			view.loadDataWithBaseURL(activity.failedUrl, YTProWebViewClient.offlineHtml(activity.failedUrl),
+					"text/html", "utf-8", activity.failedUrl);
 		}
 		super.onReceivedError(view, request, error);
+	}
+
+	static String offlineHtml(String url) {
+		String safeUrl = org.json.JSONObject.quote(url).replace("</", "<\\/");
+		return "<!doctype html><html><head><meta charset=utf-8>"
+				+ "<meta name=viewport content='width=device-width,initial-scale=1'><title>Offline</title>"
+				+ "<style>html,body{margin:0;height:100%;background:#0f0f0f;color:#fff;font:16px sans-serif}"
+				+ "body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}"
+				+ ".sp{width:36px;height:36px;border:4px solid #444;border-top-color:#f33;border-radius:50%;animation:r 1s linear infinite}"
+				+ "@keyframes r{to{transform:rotate(360deg)}}"
+				+ "button{background:#272727;color:#fff;border:0;border-radius:18px;padding:10px 20px;font:inherit}</style></head><body>"
+				+ "<div class=sp></div><div>No connection. Reconnecting...</div><button id=b>Retry now</button>"
+				+ "<script>var u=" + safeUrl + ",t=2000,k;"
+				+ "function p(){clearTimeout(k);fetch(u,{method:'HEAD',cache:'no-store'})"
+				+ ".then(function(){location.replace(u)})"
+				+ ".catch(function(){k=setTimeout(p,t);t=Math.min(t*2,15000)})}"
+				+ "document.getElementById('b').onclick=function(){t=2000;p()};"
+				+ "addEventListener('online',function(){t=2000;p()});p();</script></body></html>";
 	}
 
 	@Override

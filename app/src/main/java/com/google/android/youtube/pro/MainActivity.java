@@ -11,6 +11,7 @@ import android.content.res.Configuration;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
 import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Build;
@@ -132,7 +133,29 @@ public class MainActivity extends Activity {
                         offline = false;
                         web.loadUrl(failedUrl);
                     }
+                    web.evaluateJavascript("var b=document.getElementById('ytpro-off');if(b)b.remove();", null);
+                    web.postDelayed(() -> web.evaluateJavascript(
+                            "(function(){var v=document.querySelector('video');if(v&&v.error)location.reload()})()", null), 1500);
                 });
+            }
+
+            @Override
+            public void onLost(Network network) {
+                boolean noActiveNetwork;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    noActiveNetwork = connectivityManager.getActiveNetwork() == null;
+                } else {
+                    NetworkInfo activeNetwork = connectivityManager.getActiveNetworkInfo();
+                    noActiveNetwork = activeNetwork == null || !activeNetwork.isConnected();
+                }
+                if (noActiveNetwork) {
+                    runOnUiThread(() -> web.evaluateJavascript("(function(){if(document.getElementById('ytpro-off'))return;"
+                            + "var d=document.createElement('div');d.id='ytpro-off';"
+                            + "d.textContent='No connection - waiting to reconnect';"
+                            + "d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483647;"
+                            + "background:#c00;color:#fff;text-align:center;padding:6px;font:14px sans-serif';"
+                            + "document.documentElement.appendChild(d)})()", null));
+                }
             }
         };
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
