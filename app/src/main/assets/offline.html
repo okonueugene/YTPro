@@ -1,145 +1,218 @@
 <!doctype html>
-<html lang="en" data-theme="__THEME__">
+<html lang="en" data-theme="__THEME__" data-kind="main" data-state="loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Offline</title>
 <style>
+  /* Colours. The app replaces __THEME__ with "dark" or "light" from the phone's night mode;
+     anything else (for example opening this file in a browser) stays dark. */
   :root {
-    --bg: #0f0f0f;
-    --block: #272727;
-    --shine: rgba(255, 255, 255, 0.09);
-    --text: #f1f1f1;
-    --muted: #aaaaaa;
-    --btn: #3ea6ff;
+    --bg: #0f0f0f; --block: #272727; --shine: rgba(255,255,255,.09);
+    --text: #f1f1f1; --muted: #aaaaaa; --link: #3ea6ff;
+    --nav: #0f0f0f; --line: #303030; --icon: #ffffff;
   }
-  /* The app replaces __THEME__ with "dark" or "light" from the phone's night mode.
-     Anything else (for example opening this file in a browser) stays dark. */
   html[data-theme="light"] {
-    --bg: #ffffff;
-    --block: #e8e8e8;
-    --shine: rgba(255, 255, 255, 0.65);
-    --text: #0f0f0f;
-    --muted: #606060;
-    --btn: #065fd4;
+    --bg: #ffffff; --block: #e8e8e8; --shine: rgba(255,255,255,.65);
+    --text: #0f0f0f; --muted: #606060; --link: #065fd4;
+    --nav: #ffffff; --line: #e5e5e5; --icon: #0f0f0f;
   }
+  /* Shorts is always dark, like YouTube's own screen. Must stay after the light block. */
+  html[data-kind="shorts"] {
+    --bg: #000000; --block: #1c1c1c; --shine: rgba(255,255,255,.07);
+    --text: #ffffff; --muted: #aaaaaa; --link: #3ea6ff;
+    --nav: #212121; --line: #212121; --icon: #ffffff;
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
-    background: var(--bg);
-    color: var(--text);
+    height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
     font: 14px/1.4 Roboto, "Segoe UI", Arial, sans-serif;
-    overflow: hidden;
-    height: 100%;
   }
-  body { padding-top: env(safe-area-inset-top, 0px); }
+  body { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); }
+  button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
-  /* Shimmer: grey block with a light band that sweeps left to right. */
+  /* Only one view is visible, chosen by data-kind (shorts/main) and data-state (loading/error). */
+  .view { display: none; flex: 1; min-height: 0; overflow: hidden; flex-direction: column; }
+  html[data-state="loading"][data-kind="main"]   .v-load-main,
+  html[data-state="loading"][data-kind="shorts"] .v-load-shorts,
+  html[data-state="error"][data-kind="main"]     .v-err-main,
+  html[data-state="error"][data-kind="shorts"]   .v-err-shorts { display: flex; }
+
+  /* ---- Loading state: skeleton with a sweeping light band ---- */
   .sk { position: relative; overflow: hidden; background: var(--block); }
   .sk::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
     background: linear-gradient(90deg, transparent, var(--shine), transparent);
     animation: sweep 1.3s ease-in-out infinite;
   }
   @keyframes sweep { to { transform: translateX(100%); } }
   @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
 
-  /* Top bar */
-  .bar { display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 12px; }
+  .bar { display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 12px; flex: none; }
   .logo { width: 92px; height: 20px; border-radius: 4px; }
   .grow { flex: 1; }
   .icon { width: 26px; height: 26px; border-radius: 50%; }
-
-  /* Status strip: real text, not shimmered */
-  .status {
-    display: flex; align-items: center; gap: 10px;
-    margin: 0 12px 12px; padding: 10px 12px;
-    border-radius: 12px; background: var(--block);
-  }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ff4e45; animation: pulse 1.2s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: .25; } }
-  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
-  .msg { flex: 1; }
-  .msg b { display: block; font-weight: 500; }
-  .msg span { color: var(--muted); font-size: 12px; }
-  button {
-    background: none; border: 0; color: var(--btn);
-    font: 500 14px/1 Roboto, "Segoe UI", Arial, sans-serif;
-    padding: 8px 4px; cursor: pointer;
-  }
-
-  /* Chips row */
-  .chips { display: flex; gap: 8px; padding: 0 12px 14px; overflow: hidden; }
+  .chips { display: flex; gap: 8px; padding: 8px 12px 14px; overflow: hidden; flex: none; }
   .chip { flex: none; height: 32px; border-radius: 8px; }
-
-  /* Video cards */
-  .card { margin-bottom: 18px; }
+  .card { margin-bottom: 18px; flex: none; }
   .thumb { width: calc(100% - 24px); margin: 0 12px; aspect-ratio: 16 / 9; border-radius: 12px; }
   .meta { display: flex; gap: 12px; padding: 12px 12px 0; }
   .avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; }
   .lines { flex: 1; display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
   .line { height: 12px; border-radius: 4px; }
-  .l1 { width: 92%; }
-  .l2 { width: 58%; }
+  .l1 { width: 92%; } .l2 { width: 58%; }
+  .reel { flex: 1; margin: 8px 8px 8px; border-radius: 16px; }
+
+  /* ---- Error state, home / everything except Shorts ---- */
+  .hdr { display: flex; justify-content: flex-end; align-items: center; gap: 22px; height: 56px; padding: 0 16px; flex: none; color: var(--icon); }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 28px 40px; }
+  .art { width: 180px; height: 190px; margin-bottom: 18px; }
+  .center h1 { font: 700 20px/1.3 Roboto, "Segoe UI", Arial, sans-serif; color: var(--text); }
+  .center p { margin-top: 10px; max-width: 290px; font: 400 16px/1.55 Roboto, "Segoe UI", Arial, sans-serif; color: var(--muted); }
+  .link { margin-top: 14px; padding: 12px 18px; background: none; border: 0; color: var(--link); font: 500 14px/1 Roboto, "Segoe UI", Arial, sans-serif; letter-spacing: .6px; }
+
+  /* ---- Error state, Shorts ---- */
+  .v-err-shorts { justify-content: flex-end; padding: 0 16px 22px; }
+  .v-err-shorts h1 { font: 700 23px/1.25 Roboto, "Segoe UI", Arial, sans-serif; color: #fff; }
+  .v-err-shorts p { margin-top: 14px; font: 400 16px/1.4 Roboto, "Segoe UI", Arial, sans-serif; color: #fff; }
+  .pill { display: block; width: 100%; height: 46px; margin-top: 24px; border: 0; border-radius: 23px; background: #fff; color: #0f0f0f; font: 500 16px/1 Roboto, "Segoe UI", Arial, sans-serif; }
+  .auto { min-height: 16px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .v-err-shorts .auto { text-align: left; }
+
+  /* ---- Decorative bottom bar (not interactive) ---- */
+  .nav { flex: none; display: flex; justify-content: space-around; align-items: center; height: 56px; background: var(--nav); border-top: 1px solid var(--line); color: var(--icon); pointer-events: none; padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: content-box; }
+  .nav svg { width: 26px; height: 26px; display: block; }
+  .nav .me { width: 28px; height: 28px; border-radius: 50%; background: #3b4a5a; }
+  html[data-kind="main"] .i-home path { fill: currentColor; }
+  html[data-kind="shorts"] .i-shorts rect { fill: currentColor; }
+  html[data-kind="shorts"] .i-shorts path { fill: #212121; }
 </style>
 </head>
 <body>
-  <div class="bar" aria-hidden="true">
-    <div class="logo sk"></div>
-    <div class="grow"></div>
-    <div class="icon sk"></div>
-    <div class="icon sk"></div>
-    <div class="icon sk"></div>
+
+  <!-- LOADING, home -->
+  <div class="view v-load-main" aria-hidden="true">
+    <div class="bar"><div class="logo sk"></div><div class="grow"></div><div class="icon sk"></div><div class="icon sk"></div><div class="icon sk"></div></div>
+    <div class="chips"><div class="chip sk" style="width:64px"></div><div class="chip sk" style="width:88px"></div><div class="chip sk" style="width:76px"></div><div class="chip sk" style="width:96px"></div><div class="chip sk" style="width:70px"></div></div>
+    <div class="card"><div class="thumb sk"></div><div class="meta"><div class="avatar sk"></div><div class="lines"><div class="line l1 sk"></div><div class="line l2 sk"></div></div></div></div>
+    <div class="card"><div class="thumb sk"></div><div class="meta"><div class="avatar sk"></div><div class="lines"><div class="line l1 sk"></div><div class="line l2 sk"></div></div></div></div>
+    <div class="card"><div class="thumb sk"></div><div class="meta"><div class="avatar sk"></div><div class="lines"><div class="line l1 sk"></div><div class="line l2 sk"></div></div></div></div>
   </div>
 
-  <div class="status" role="status" aria-live="polite">
-    <div class="dot"></div>
-    <div class="msg"><b>No connection</b><span id="sub">Reconnecting...</span></div>
-    <button id="retry" type="button">Retry</button>
+  <!-- LOADING, Shorts -->
+  <div class="view v-load-shorts" aria-hidden="true"><div class="reel sk"></div></div>
+
+  <!-- ERROR, home (astronaut) -->
+  <div class="view v-err-main" role="status" aria-live="polite">
+    <div class="hdr" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3.5a5 5 0 0 0-5 5v3.2L5.2 15v1.3h13.6V15L17 11.7V8.5a5 5 0 0 0-5-5z"/><path d="M10 19.3a2 2 0 0 0 4 0"/></svg>
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+    </div>
+    <div class="center">
+      <svg class="art" viewBox="0 0 180 190" aria-hidden="true">
+        <defs>
+          <clipPath id="blob"><path d="M168.0 95.0 L169.3 97.8 L170.4 100.6 L171.2 103.5 L171.5 106.5 L171.2 109.3 L170.5 112.1 L169.2 114.8 L167.5 117.2 L165.5 119.5 L163.3 121.7 L161.0 123.7 L158.8 125.6 L156.8 127.6 L155.1 129.6 L153.7 131.8 L152.5 134.1 L151.6 136.6 L151.0 139.3 L150.4 142.2 L149.8 145.1 L149.0 148.1 L148.0 151.0 L146.7 153.7 L145.1 156.1 L143.0 158.2 L140.7 159.8 L138.0 161.0 L135.1 161.9 L132.1 162.3 L129.0 162.5 L126.0 162.6 L123.0 162.7 L120.2 162.9 L117.6 163.4 L115.1 164.1 L112.8 165.1 L110.5 166.5 L108.2 168.1 L105.9 169.9 L103.5 171.8 L101.0 173.6 L98.4 175.2 L95.7 176.4 L92.9 177.2 L90.0 177.5 L87.1 177.2 L84.3 176.4 L81.6 175.2 L79.0 173.6 L76.5 171.8 L74.1 169.9 L71.8 168.1 L69.5 166.5 L67.2 165.1 L64.9 164.1 L62.4 163.4 L59.8 162.9 L57.0 162.7 L54.0 162.6 L51.0 162.5 L47.9 162.3 L44.9 161.9 L42.0 161.0 L39.3 159.8 L37.0 158.2 L34.9 156.1 L33.3 153.7 L32.0 151.0 L31.0 148.1 L30.2 145.1 L29.6 142.2 L29.0 139.3 L28.4 136.6 L27.5 134.1 L26.3 131.8 L24.9 129.6 L23.2 127.6 L21.2 125.6 L19.0 123.7 L16.7 121.7 L14.5 119.5 L12.5 117.2 L10.8 114.8 L9.5 112.1 L8.8 109.3 L8.5 106.5 L8.8 103.5 L9.6 100.6 L10.7 97.8 L12.0 95.0 L13.4 92.3 L14.8 89.7 L16.0 87.2 L17.0 84.7 L17.6 82.2 L17.9 79.7 L17.8 77.0 L17.6 74.2 L17.1 71.3 L16.7 68.3 L16.4 65.3 L16.3 62.2 L16.6 59.2 L17.4 56.4 L18.6 53.7 L20.2 51.4 L22.3 49.3 L24.8 47.6 L27.4 46.1 L30.2 44.9 L33.1 43.7 L35.8 42.7 L38.3 41.5 L40.7 40.2 L42.8 38.7 L44.6 36.9 L46.3 34.8 L47.9 32.5 L49.4 30.0 L51.0 27.5 L52.7 24.9 L54.6 22.5 L56.8 20.4 L59.2 18.7 L61.8 17.5 L64.6 16.7 L67.5 16.5 L70.5 16.8 L73.5 17.3 L76.5 18.2 L79.3 19.1 L82.1 20.1 L84.8 20.8 L87.4 21.3 L90.0 21.5 L92.6 21.3 L95.2 20.8 L97.9 20.1 L100.7 19.1 L103.5 18.2 L106.5 17.3 L109.5 16.8 L112.5 16.5 L115.4 16.7 L118.2 17.5 L120.8 18.7 L123.2 20.4 L125.4 22.5 L127.3 24.9 L129.0 27.5 L130.6 30.0 L132.1 32.5 L133.7 34.8 L135.4 36.9 L137.2 38.7 L139.3 40.2 L141.7 41.5 L144.2 42.7 L146.9 43.7 L149.8 44.9 L152.6 46.1 L155.2 47.6 L157.7 49.3 L159.8 51.4 L161.4 53.7 L162.6 56.4 L163.4 59.2 L163.7 62.2 L163.6 65.3 L163.3 68.3 L162.9 71.3 L162.4 74.2 L162.2 77.0 L162.1 79.7 L162.4 82.2 L163.0 84.7 L164.0 87.2 L165.2 89.7 L166.6 92.3Z"/></clipPath>
+          <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe45c"/><stop offset="1" stop-color="#ff8a3d"/></linearGradient>
+        </defs>
+        <path d="M168.0 95.0 L169.3 97.8 L170.4 100.6 L171.2 103.5 L171.5 106.5 L171.2 109.3 L170.5 112.1 L169.2 114.8 L167.5 117.2 L165.5 119.5 L163.3 121.7 L161.0 123.7 L158.8 125.6 L156.8 127.6 L155.1 129.6 L153.7 131.8 L152.5 134.1 L151.6 136.6 L151.0 139.3 L150.4 142.2 L149.8 145.1 L149.0 148.1 L148.0 151.0 L146.7 153.7 L145.1 156.1 L143.0 158.2 L140.7 159.8 L138.0 161.0 L135.1 161.9 L132.1 162.3 L129.0 162.5 L126.0 162.6 L123.0 162.7 L120.2 162.9 L117.6 163.4 L115.1 164.1 L112.8 165.1 L110.5 166.5 L108.2 168.1 L105.9 169.9 L103.5 171.8 L101.0 173.6 L98.4 175.2 L95.7 176.4 L92.9 177.2 L90.0 177.5 L87.1 177.2 L84.3 176.4 L81.6 175.2 L79.0 173.6 L76.5 171.8 L74.1 169.9 L71.8 168.1 L69.5 166.5 L67.2 165.1 L64.9 164.1 L62.4 163.4 L59.8 162.9 L57.0 162.7 L54.0 162.6 L51.0 162.5 L47.9 162.3 L44.9 161.9 L42.0 161.0 L39.3 159.8 L37.0 158.2 L34.9 156.1 L33.3 153.7 L32.0 151.0 L31.0 148.1 L30.2 145.1 L29.6 142.2 L29.0 139.3 L28.4 136.6 L27.5 134.1 L26.3 131.8 L24.9 129.6 L23.2 127.6 L21.2 125.6 L19.0 123.7 L16.7 121.7 L14.5 119.5 L12.5 117.2 L10.8 114.8 L9.5 112.1 L8.8 109.3 L8.5 106.5 L8.8 103.5 L9.6 100.6 L10.7 97.8 L12.0 95.0 L13.4 92.3 L14.8 89.7 L16.0 87.2 L17.0 84.7 L17.6 82.2 L17.9 79.7 L17.8 77.0 L17.6 74.2 L17.1 71.3 L16.7 68.3 L16.4 65.3 L16.3 62.2 L16.6 59.2 L17.4 56.4 L18.6 53.7 L20.2 51.4 L22.3 49.3 L24.8 47.6 L27.4 46.1 L30.2 44.9 L33.1 43.7 L35.8 42.7 L38.3 41.5 L40.7 40.2 L42.8 38.7 L44.6 36.9 L46.3 34.8 L47.9 32.5 L49.4 30.0 L51.0 27.5 L52.7 24.9 L54.6 22.5 L56.8 20.4 L59.2 18.7 L61.8 17.5 L64.6 16.7 L67.5 16.5 L70.5 16.8 L73.5 17.3 L76.5 18.2 L79.3 19.1 L82.1 20.1 L84.8 20.8 L87.4 21.3 L90.0 21.5 L92.6 21.3 L95.2 20.8 L97.9 20.1 L100.7 19.1 L103.5 18.2 L106.5 17.3 L109.5 16.8 L112.5 16.5 L115.4 16.7 L118.2 17.5 L120.8 18.7 L123.2 20.4 L125.4 22.5 L127.3 24.9 L129.0 27.5 L130.6 30.0 L132.1 32.5 L133.7 34.8 L135.4 36.9 L137.2 38.7 L139.3 40.2 L141.7 41.5 L144.2 42.7 L146.9 43.7 L149.8 44.9 L152.6 46.1 L155.2 47.6 L157.7 49.3 L159.8 51.4 L161.4 53.7 L162.6 56.4 L163.4 59.2 L163.7 62.2 L163.6 65.3 L163.3 68.3 L162.9 71.3 L162.4 74.2 L162.2 77.0 L162.1 79.7 L162.4 82.2 L163.0 84.7 L164.0 87.2 L165.2 89.7 L166.6 92.3Z" fill="#6c38da"/>
+        <g clip-path="url(#blob)">
+          <circle cx="158" cy="150" r="72" fill="#5328b8"/>
+          <circle cx="58" cy="44" r="13" fill="#9c74f2"/>
+          <circle cx="140" cy="42" r="5" fill="#9c74f2"/>
+          <circle cx="30" cy="112" r="6" fill="#8a5de8"/>
+          <circle cx="152" cy="100" r="9" fill="#8a5de8"/>
+          <ellipse cx="152" cy="100" rx="17" ry="4.5" fill="none" stroke="#b79af7" stroke-width="2" transform="rotate(-30 152 100)"/>
+          <circle cx="92" cy="168" r="58" fill="#a47af6"/>
+          <ellipse cx="66" cy="150" rx="11" ry="7" fill="#8a5de8"/>
+          <ellipse cx="116" cy="164" rx="13" ry="8" fill="#8a5de8"/>
+          <ellipse cx="96" cy="140" rx="6" ry="4" fill="#8a5de8"/>
+        </g>
+        <!-- astronaut -->
+        <rect x="63" y="80" width="11" height="30" rx="5" fill="#cfcfe0"/>
+        <rect x="68" y="108" width="15" height="32" rx="7.5" transform="rotate(38 75 110)" fill="#ececf4"/>
+        <rect x="86" y="110" width="15" height="32" rx="7.5" transform="rotate(-18 93 112)" fill="#dcdce8"/>
+        <rect x="68" y="78" width="36" height="40" rx="15" fill="#f6f6fa"/>
+        <rect x="79" y="94" width="5" height="5" rx="1" fill="#e5484d"/><rect x="87" y="94" width="5" height="5" rx="1" fill="#2bb673"/>
+        <path d="M98 90c9-2 16-6 22-12" stroke="#f6f6fa" stroke-width="11" stroke-linecap="round" fill="none"/>
+        <path d="M112 70l32-8 4 22-32 8z" fill="#2c2540"/>
+        <path d="M116 73l25-6 3 15-25 6z" fill="url(#scr)"/>
+        <circle cx="88" cy="60" r="23" fill="#f6f6fa"/>
+        <rect x="71" y="49" width="34" height="23" rx="11.5" fill="#3b1f8f"/>
+        <circle cx="88" cy="61" r="9" fill="#ff6fb0"/>
+        <circle cx="84.5" cy="60" r="1.7" fill="#2a124f"/><circle cx="91.5" cy="60" r="1.7" fill="#2a124f"/>
+      </svg>
+      <h1>You're offline</h1>
+      <p>The next time you're online, download some videos to watch without a connection.</p>
+      <button class="link retry" type="button">RETRY</button>
+      <div class="auto"></div>
+    </div>
   </div>
 
-  <div class="chips" aria-hidden="true">
-    <div class="chip sk" style="width:64px"></div>
-    <div class="chip sk" style="width:88px"></div>
-    <div class="chip sk" style="width:76px"></div>
-    <div class="chip sk" style="width:96px"></div>
-    <div class="chip sk" style="width:70px"></div>
+  <!-- ERROR, Shorts (dark) -->
+  <div class="view v-err-shorts" role="status" aria-live="polite">
+    <h1>Connect to the internet</h1>
+    <p>You're offline. Check your connection.</p>
+    <button class="pill retry" type="button">Retry</button>
+    <div class="auto"></div>
   </div>
 
-  <div class="card" aria-hidden="true">
-    <div class="thumb sk"></div>
-    <div class="meta"><div class="avatar sk"></div><div class="lines"><div class="line l1 sk"></div><div class="line l2 sk"></div></div></div>
-  </div>
-  <div class="card" aria-hidden="true">
-    <div class="thumb sk"></div>
-    <div class="meta"><div class="avatar sk"></div><div class="lines"><div class="line l1 sk"></div><div class="line l2 sk"></div></div></div>
-  </div>
-  <div class="card" aria-hidden="true">
-    <div class="thumb sk"></div>
-    <div class="meta"><div class="avatar sk"></div><div class="lines"><div class="line l1 sk"></div><div class="line l2 sk"></div></div></div>
-  </div>
+  <nav class="nav" aria-hidden="true">
+    <svg class="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V20h-5.5v-6h-5v6H4z"/></svg>
+    <svg class="i-shorts" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M10.3 9l4.6 3-4.6 3z" fill="currentColor" stroke="none"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v9M7.5 12h9"/></svg>
+    <div class="me"></div>
+  </nav>
 
 <script>
-  // __URL__ is replaced by the app with the page that failed to load (as a quoted JS string).
-  var u = __URL__, t = 2000, timer, sub = document.getElementById('sub');
+(function () {
+  // __URL__ is replaced by the app with the page that failed to load (a quoted JS string).
+  // When this file is opened directly in a browser the placeholder does not exist, so fall back.
+  var u = (typeof __URL__ === 'string') ? __URL__ : 'https://m.youtube.com/';
+  var root = document.documentElement;
+  var notes = document.querySelectorAll('.auto');
+  var kind = 'main';
+  try { if (/^\/shorts(\/|$)/.test(new URL(u).pathname) || location.hash === '#shorts') kind = 'shorts'; } catch (e) {}
+  root.setAttribute('data-kind', kind);
 
-  function probe() {
+  var MIN_LOADING = 700;   // show the skeleton at least this long, so it never just flashes
+  var wait = 2000, timer = null, busy = false;
+
+  function setState(s) { root.setAttribute('data-state', s); }
+  function note(text) { for (var i = 0; i < notes.length; i++) notes[i].textContent = text; }
+
+  function probe(manual) {
+    if (busy) return;
+    busy = true;
     clearTimeout(timer);
-    sub.textContent = 'Reconnecting...';
-    fetch(u, { method: 'HEAD', cache: 'no-store' })
-      .then(function () { location.replace(u); })
+    var began = Date.now();
+    if (manual) setState('loading');
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var cut = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    fetch(u, { method: 'HEAD', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function () { clearTimeout(cut); location.replace(u); })
       .catch(function () {
-        sub.textContent = 'Still offline. Trying again in ' + Math.round(t / 1000) + 's';
-        timer = setTimeout(probe, t);
-        t = Math.min(t * 2, 15000);
+        clearTimeout(cut);
+        setTimeout(function () {
+          busy = false;
+          setState('error');
+          note('Trying again in ' + Math.round(wait / 1000) + 's');
+          timer = setTimeout(function () { probe(false); }, wait);
+          wait = Math.min(wait * 2, 15000);
+        }, Math.max(0, MIN_LOADING - (Date.now() - began)));
       });
   }
 
-  document.getElementById('retry').onclick = function () { t = 2000; probe(); };
-  addEventListener('online', function () { t = 2000; probe(); });
-  probe();
+  function retryNow() {
+    wait = 2000;
+    if (busy) { setState('loading'); } else { probe(true); }
+  }
+
+  var buttons = document.querySelectorAll('.retry');
+  for (var i = 0; i < buttons.length; i++) buttons[i].onclick = retryNow;
+  addEventListener('online', retryNow);
+  probe(true);
+})();
 </script>
 </body>
 </html>
