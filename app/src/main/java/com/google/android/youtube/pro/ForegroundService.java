@@ -208,6 +208,15 @@ public class ForegroundService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null) {
             notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            Notification.Builder startupBuilder = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                    ? new Notification.Builder(this, CHANNEL_ID)
+                    : new Notification.Builder(this);
+            Notification startupNotification = startupBuilder
+                    .setSmallIcon((Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ? R.drawable.notification : R.mipmap.app_icon)
+                    .setContentTitle("Background audio")
+                    .setContentText("Starting playback")
+                    .build();
+            startForeground(1, startupNotification);
             setupNotification(intent);
         }
         return START_NOT_STICKY;
@@ -233,8 +242,11 @@ public class ForegroundService extends Service {
         String subtitle = intent.getStringExtra("subtitle");
         String icon = intent.getStringExtra("icon");
 
-        byte[] decodedBytes = Base64.decode(icon, Base64.DEFAULT);
-        Bitmap largeIcon = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.length);
+        Bitmap largeIcon = null;
+        if (icon != null) {
+            byte[] decodedBytes = Base64.decode(icon, Base64.DEFAULT);
+            largeIcon = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.length);
+        }
 
         Intent openAppIntent = new Intent(this, MainActivity.class);
         openAppIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);

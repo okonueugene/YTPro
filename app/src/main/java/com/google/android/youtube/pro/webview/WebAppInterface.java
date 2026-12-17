@@ -8,6 +8,7 @@ import android.content.pm.PackageManager;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.provider.Settings;
+import android.util.Log;
 import android.util.Rational;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
@@ -139,14 +140,27 @@ public class WebAppInterface {
 	
 	@JavascriptInterface
 	public void bgStart(String iconn, String titlen, String subtitlen, long dura) {
-		icon = iconn; title = titlen; subtitle = subtitlen; duration = dura;
-		activity.isPlaying = true; activity.mediaSession = true;
-		
 		Intent intent = new Intent(activity.getApplicationContext(), ForegroundService.class);
-		intent.putExtra("icon", icon); intent.putExtra("title", title);
-		intent.putExtra("subtitle", subtitle); intent.putExtra("duration", duration);
+		intent.putExtra("icon", iconn); intent.putExtra("title", titlen);
+		intent.putExtra("subtitle", subtitlen); intent.putExtra("duration", dura);
 		intent.putExtra("currentPosition", 0); intent.putExtra("action", "play");
-		activity.startService(intent);
+		try {
+			android.content.ComponentName service = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+					? activity.startForegroundService(intent)
+					: activity.startService(intent);
+			if (service == null) {
+				Log.e("YTPRO", "Unable to start foreground playback service");
+				activity.isPlaying = false;
+				activity.mediaSession = false;
+				return;
+			}
+			icon = iconn; title = titlen; subtitle = subtitlen; duration = dura;
+			activity.isPlaying = true; activity.mediaSession = true;
+		} catch (IllegalStateException e) {
+			Log.e("YTPRO", "Unable to start foreground playback service", e);
+			activity.isPlaying = false;
+			activity.mediaSession = false;
+		}
 	}
 	
 	@JavascriptInterface

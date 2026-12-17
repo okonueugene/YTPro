@@ -21,7 +21,6 @@ this.artwork = data.artwork || [];
 if (!('mediaSession' in navigator)) {
 
 window.handlers = {};
-window.serviceRunning=false;
 
 
 
@@ -85,7 +84,6 @@ setTimeout(()=>{Android.bgPlay(ytproAud.currentTime*1000);},100);
 setTimeout(()=>{Android.bgPause(ytproAud.currentTime*1000);},100);
 }else if(value === "none" && !(window.location.href.indexOf("youtube.com/watch")  > -1 || window.location.href.indexOf("youtube.com/shorts") > -1 )){
 Android.bgStop();
-window.serviceRunning=false;
 }
 
 
@@ -160,15 +158,8 @@ iconBase64 = canvas.toDataURL('image/png',1.0);
 
 
 
-if(window.serviceRunning){
-setTimeout(()=>{Android.bgUpdate(iconBase64.replace("data:image/png;base64,", ""),info.title,info.artist,ytproAud.duration*1000);},50);
-setTimeout(()=>{Android.bgPlay(ytproAud.currentTime*1000);},100);
-}
-else{
-window.serviceRunning=true;
 setTimeout(()=>{Android.bgStart(iconBase64.replace("data:image/png;base64,", ""),info.title,info.artist,ytproAud.duration*1000);},50);
 setTimeout(()=>{Android.bgPlay(ytproAud.currentTime*1000);},100);
-}
 
 
 
